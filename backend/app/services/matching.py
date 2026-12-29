@@ -14,6 +14,7 @@ from .titles import similarity
 DEFAULT_WEIGHTS = {"skills": 35, "experience": 25, "role": 15, "education": 10, "location": 10, "industry": 5}
 LABELS = {"skills": "Technical skills", "experience": "Experience", "role": "Job role", "education": "Education",
           "location": "Location and work preference", "industry": "Industry experience"}
+TITLE_WEIGHT = 2.5  # a skill named in the job title is the heart of the job
 PREFERRED_WEIGHT = 0.4  # a "nice to have" skill counts less than a required one
 
 
@@ -89,9 +90,10 @@ def _skills(c: Candidate, j: JobFacts):
         return 50, "The listing does not name specific skills, so this part is neutral.", [], [], False
     got = [(n, r) for k, n, r in need if k in c.expanded]
     miss = [(n, r) for k, n, r in need if k not in c.expanded]
+    headline = {tx.SKILLS[k].name for k in tx.find_skills(j.title)}
 
     def w(xs):
-        return sum(1 if r else PREFERRED_WEIGHT for _, r in xs)
+        return sum((TITLE_WEIGHT if n in headline else 1) if r else PREFERRED_WEIGHT for n, r in xs)
 
     score = round(100 * w(got) / (w(got) + w(miss)))
     req_missing = [n for n, r in miss if r]

@@ -49,6 +49,13 @@ def test_optional_skills_cost_less_than_required_ones():
     assert no_optional.score > no_required.score
 
 
+def test_a_skill_in_the_title_counts_most():
+    text = "Use Java, Docker, Git and Linux. 3+ years of experience."
+    without_java = matching.score(person(skills=["Docker", "Git", "Linux"]), facts("Java Developer", text))
+    without_git = matching.score(person(skills=["Java", "Docker", "Linux"]), facts("Java Developer", text))
+    assert without_git.components["skills"]["score"] - without_java.components["skills"]["score"] > 20
+
+
 def test_custom_weights_change_the_result():
     c, j = person(skills=["Python"]), facts()
     only_skills = dict.fromkeys(matching.DEFAULT_WEIGHTS, 0) | {"skills": 100}
