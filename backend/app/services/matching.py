@@ -47,6 +47,7 @@ class JobFacts:
     countries: list[str] = field(default_factory=list)
     work_mode: str | None = None
     is_snippet: bool = False
+    location: str = ""
 
 
 @dataclass
@@ -156,10 +157,16 @@ def _location(c: Candidate, j: JobFacts):
         score, note = 100, "Remote, and open to your location." if j.countries else "Remote."
     elif not (c.cities or home):
         score, note = 60, "Add preferred cities or countries to score this part."
-    elif set(c.cities) & set(j.cities):
+    elif set(c.cities) & set(j.cities) and (home & set(j.countries)):
         score, note = 100, f"In {join([x for x in j.cities if x in c.cities])}, one of your preferred cities."
     elif not j.cities and not j.countries:
-        score, note = 50, "The listing does not give a clear location."
+        # A place outside the built-in list. Compare it with what the person typed.
+        if any(x.lower() in j.location.lower() for x in c.cities):
+            score, note = 100, f"In {j.location}, one of your preferred cities."
+        elif j.location:
+            score, note = 20, f"{j.location} does not match your preferred places."
+        else:
+            score, note = 50, "The listing does not give a location."
     elif home & set(j.countries):
         if c.cities:
             score, note = 45, "In your country, but not in a preferred city."

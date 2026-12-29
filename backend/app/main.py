@@ -13,7 +13,8 @@ from .services import discovery
 from .services.llm import AIUnavailable
 
 logging.basicConfig(level=logging.INFO)
-logging.getLogger("httpx").setLevel(logging.WARNING)  # request lines would log API keys in URLs
+for name in ("httpx", "httpx2"):
+    logging.getLogger(name).setLevel(logging.WARNING)  # request lines would log API keys in URLs
 
 
 @asynccontextmanager

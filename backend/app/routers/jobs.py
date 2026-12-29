@@ -173,7 +173,7 @@ def unsave_job(jid: uuid.UUID, ctx: Ctx = Depends(get_ctx)):
     # Remove the tracker card too, unless something has been recorded on it.
     a = ctx.db.scalar(select(Application).where(Application.user_id == ctx.uid, Application.job_id == jid, Application.status == "saved"))
     if a and not (a.notes or a.interviews or a.documents or a.recruiter_name or a.deadline):
-        ctx.db.delete(a)
+        ctx.db.execute(delete(Application).where(Application.id == a.id))
     ctx.db.commit()
 
 

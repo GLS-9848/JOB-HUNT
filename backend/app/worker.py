@@ -93,7 +93,8 @@ def tick(last_hourly: float) -> float:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)  # request lines would log API keys in URLs
+    for name in ("httpx", "httpx2"):
+        logging.getLogger(name).setLevel(logging.WARNING)  # request lines would log API keys in URLs
     last_hourly = -1e9
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as lock:
         while not lock.scalar(text("SELECT pg_try_advisory_lock(724002)")):

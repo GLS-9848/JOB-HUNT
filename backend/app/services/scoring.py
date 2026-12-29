@@ -14,6 +14,7 @@ from ..models import CandidateProfile, CandidateSkill, Job, JobMatch, Resume, Se
 from ..security import decrypt
 from . import llm as ai
 from . import matching, resume, taxonomy
+from .job_text import SOFT
 from .titles import similarity
 
 log = logging.getLogger(__name__)
@@ -36,7 +37,7 @@ def candidate(s: Session, user_id: uuid.UUID) -> matching.Candidate | None:
 
 def facts(j: Job) -> matching.JobFacts:
     return matching.JobFacts(j.title, f"{j.title}\n{j.description}", [(k.key, k.name, k.required) for k in j.skills], j.exp_min, j.exp_max, j.exp_inferred,
-                             j.education_level, j.industries, j.cities, j.countries, j.work_mode, j.is_snippet)
+                             j.education_level, j.industries, j.cities, j.countries, j.work_mode, j.is_snippet, j.location)
 
 
 def score_user(user_id: uuid.UUID, job_ids: list[uuid.UUID] | None = None) -> int:
@@ -78,7 +79,7 @@ def refresh_advice(user_id: uuid.UUID) -> None:
         jobs = [j for j in rows if any(similarity(t, j.title) >= 60 for t in wanted)][:150]
         counts: Counter = Counter()
         for j in jobs:
-            counts.update({(k.key, k.name) for k in j.skills})
+            counts.update({(k.key, k.name) for k in j.skills if k.required and k.key not in SOFT})
         extra = r.analysis.get("ai")
         r.analysis = resume.advice(decrypt(r.text_encrypted).decode(), resume.Extracted.model_validate(r.extracted),
                                    [(k, n, v) for (k, n), v in counts.most_common(60)], len(jobs), c.expanded) | ({"ai": extra} if extra else {})

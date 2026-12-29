@@ -287,7 +287,7 @@ class Job(Base):
     )
     company: Mapped[Company] = relationship(lazy="joined")
     links: Mapped[list["JobSourceLink"]] = relationship(lazy="selectin", order_by="JobSourceLink.first_seen_at")
-    skills: Mapped[list["JobSkill"]] = relationship(lazy="selectin")
+    skills: Mapped[list["JobSkill"]] = relationship(lazy="selectin", cascade="all, delete-orphan")
 
 
 class JobSourceLink(Base):

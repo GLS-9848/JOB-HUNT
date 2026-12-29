@@ -1,9 +1,9 @@
 """row level security and app role grants"""
 import re
 
-from alembic import op
 from sqlalchemy.engine import make_url
 
+from alembic import op
 from app.config import get_settings
 
 revision = "0002"

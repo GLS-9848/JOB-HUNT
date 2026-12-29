@@ -378,7 +378,7 @@ def _alternation(words) -> str:
 _L, _R = r"(?<![A-Za-z0-9+#])", r"(?![A-Za-z0-9+#]|\.[A-Za-z])"
 _RE_FOLDED = re.compile(_L + "(" + _alternation(_folded) + ")" + _R, re.I)
 _RE_EXACT = re.compile(r"(?<![A-Za-z0-9+#&/.'’-])(" + _alternation(_exact) + r")(?![A-Za-z0-9+#&'’]|[.-][A-Za-z])")
-_GO_OK = re.compile(r"\b(golang|programming|language|developer|engineer|backend|microservice|python|java|rust|kubernetes|docker)", re.I)
+_GO_OK = re.compile(r"\b(golang|programming|language|developer|engineer|backend|microservice|python|java|rust|kubernetes|docker|kotlin|swiftui|ios|xcode|objective|sql|statistic|unity|game)", re.I)
 
 
 def canonical(name: str) -> Skill:
@@ -396,9 +396,15 @@ def find_skills(text: str) -> dict[str, int]:
     for m in _RE_EXACT.finditer(text):
         # One-letter and dictionary-word names count only near other programming words.
         near = text[max(0, m.start() - 80): m.end() + 80].replace(m.group(1), " ")
-        if _GO_OK.search(near) or (m.group(1) not in ("Go", "C", "R")):
+        if _GO_OK.search(near) or (m.group(1) not in ("Go", "C", "R", "Swift", "Rust", "Unity")):
             found.setdefault(_exact[m.group(1)], m.start())
     return found
+
+
+def skill_count(key: str, text: str) -> list[str]:
+    """Every mention of one known skill, under any of its names."""
+    s = SKILLS[key]
+    return re.findall(_L + "(?:" + _alternation([s.name, *[a.lstrip("=") for a in s.aliases]]) + ")" + _R, text, re.I)
 
 
 def mentions(text_folded: str, phrase: str) -> bool:
@@ -469,8 +475,8 @@ def industries_in(text: str, at_least: int = 2, top: int = 3) -> list[str]:
 # --------------------------------------------------------------------------- places
 COUNTRIES = {
     "IN": "india, bharat", "US": "united states, usa, u.s., united states of america, us", "GB": "united kingdom, uk, england, scotland, wales, great britain",
-    "CA": "canada", "AU": "australia", "NZ": "new zealand", "IE": "ireland", "DE": "germany, deutschland", "FR": "france",
-    "NL": "netherlands, holland", "BE": "belgium", "AT": "austria", "CH": "switzerland", "ES": "spain", "PT": "portugal", "IT": "italy",
+    "CA": "canada", "AU": "australia", "NZ": "new zealand", "IE": "ireland", "DE": "germany, deutschland, allemagne", "FR": "france",
+    "NL": "netherlands, holland, nederland, pays-bas", "BE": "belgium, belgië, belgique, belgien", "AT": "austria, österreich", "CH": "switzerland, schweiz, suisse, svizzera", "ES": "spain, españa", "PT": "portugal", "IT": "italy, italia",
     "SE": "sweden", "NO": "norway", "DK": "denmark", "FI": "finland", "PL": "poland", "CZ": "czechia, czech republic", "HU": "hungary",
     "RO": "romania", "BG": "bulgaria", "GR": "greece", "UA": "ukraine", "TR": "turkey, türkiye", "IL": "israel",
     "AE": "united arab emirates, uae", "SA": "saudi arabia, ksa", "QA": "qatar", "KW": "kuwait", "BH": "bahrain", "OM": "oman",

@@ -103,7 +103,7 @@ class Remotive(Source):
         "remotive", "Remotive", "open", "https://remotive.com",
         "Hand-picked remote jobs. Remotive asks apps to fetch at most four times a day, so results refresh every six hours.",
         docs_url="https://remotive.com/remote-jobs/api", daily_quota=4, min_interval_minutes=360, is_feed=True,
-        full_listing=True, check_domain="remotive.com", attribution="Source: Remotive")
+        check_domain="remotive.com", attribution="Source: Remotive")
 
     def fetch(self, http, q):
         data = get_json(http, "https://remotive.com/api/remote-jobs")
@@ -129,7 +129,7 @@ class Arbeitnow(Source):
                 place = j.get("location", "")
                 out.append(RawJob(
                     j.get("slug", ""), j.get("title", ""), j.get("company_name", ""), j.get("url", ""), j.get("description", ""),
-                    f"Remote ({place})" if j.get("remote") else place, work_mode="remote" if j.get("remote") else None,
+                    "Remote" + (f" ({place})" if place and place.lower() != "remote" else "") if j.get("remote") else place, work_mode="remote" if j.get("remote") else None,
                     employment_type=", ".join(map(str, as_list(j.get("job_types"))))[:60] or None, tags=as_list(j.get("tags")), posted_at=when(j.get("created_at"))))
             if not data.get("data") or not (data.get("links") or {}).get("next"):
                 break

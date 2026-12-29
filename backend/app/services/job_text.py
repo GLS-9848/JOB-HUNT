@@ -6,12 +6,12 @@ from dataclasses import dataclass, field
 from bs4 import BeautifulSoup
 
 from . import taxonomy as tx
-from .titles import seniority_years
+from .titles import families, seniority_years
 
 _BLOCK = ["p", "div", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "ul", "ol"]
 
 
-def html_to_text(raw: str) -> str:
+def html_to_text(raw: str, _depth: int = 0) -> str:
     """Plain text only. The app never renders markup that came from a job board."""
     if "&lt;" in raw and "<" not in raw:
         raw = html.unescape(raw)
@@ -24,6 +24,8 @@ def html_to_text(raw: str) -> str:
         for t in soup(_BLOCK):
             t.append("\n")
         raw = soup.get_text()
+    if _depth < 2 and re.search(r"</?(p|div|ul|li|br|strong|span|h\d)\b[^<>]*>", raw):
+        return html_to_text(raw, _depth + 1)  # some feeds escape their markup twice
     raw = raw.replace("\xa0", " ").replace("\x00", "")
     raw = re.sub(r"[ \t]+", " ", raw)
     raw = re.sub(r"-\s*\n+\s*", "- ", raw)
@@ -33,10 +35,16 @@ def html_to_text(raw: str) -> str:
 _ABOUT_US = re.compile(r"^\W*(about (us|the company|[A-Z]\w+)|who we are|our (company|mission|story)|benefits|what we offer|perks|equal opportunity)", re.I)
 
 
+_THE_ROLE = re.compile(r"^\W*(an? )?(role|job|position)? ?(overview|summary|purpose|description)|^\W*(about )?(the|this|your) (role|job|position|opportunity)|"
+                       r"^\W*(what you('ll| will)|responsibilities|key responsibilities)", re.I)
+
+
 def summarise(text: str, limit: int = 280) -> str:
     """First sentences that describe the work, skipping company boilerplate where it is labelled."""
     skip, picked = False, []
-    for para in [p.strip() for p in text.split("\n") if p.strip()]:
+    paras = [p.strip() for p in text.split("\n") if p.strip()]
+    start = next((i for i, p in enumerate(paras[:-1]) if len(p) < 70 and _THE_ROLE.search(p)), 0)
+    for para in paras[start:]:
         heading = len(para) < 70 and not para.endswith(".")
         if heading:
             skip = bool(_ABOUT_US.search(para))
@@ -184,6 +192,18 @@ class Requirements:
     countries: list[str] = field(default_factory=list)
 
 
+SOFT = {"communication", "collaboration", "time management", "problem solving", "critical thinking", "presentation", "team leadership", "mentoring", "negotiation", "onboarding"}
+_TECH_FAMILIES = {"software", "data science", "data engineering", "data analytics", "devops", "testing", "mobile", "security"}
+_USEFUL_IN_TECH = {"agile", "scrum", "kanban", "project management", "product management", "stakeholder management", "team leadership", "mentoring", "business analysis",
+                   "requirements gathering", "technical support", "itil", "technical writing", "ui design", "ux design"}
+
+
+def _drop_boilerplate(found: dict[str, int], in_title: dict[str, int]) -> tuple[dict[str, int], dict[str, int]]:
+    """Splits skills into (technical ones and those named in the title, work-style ones worth showing as optional)."""
+    main = {k: v for k, v in found.items() if tx.SKILLS[k].kind == "technical" or k in in_title}
+    return main, {k: v for k, v in found.items() if k not in main and k in _USEFUL_IN_TECH}
+
+
 def requirements(title: str, description: str, location: str, tags: list[str] = (), mode_hint: str | None = None) -> Requirements:
     req_text, opt_text = split_sections(description)
     required = tx.find_skills(f"{title}\n{req_text}")
@@ -192,6 +212,14 @@ def requirements(title: str, description: str, location: str, tags: list[str] = 
         c = tx.canonical(t)
         if c.key in tx.SKILLS:
             required.setdefault(c.key, 0)
+    in_title = tx.find_skills(title)
+    if families(title) & _TECH_FAMILIES:
+        # Words such as "recruitment" or "compliance" in an engineering listing describe the company, not the job.
+        required, extra = _drop_boilerplate(required, in_title)
+        optional = _drop_boilerplate(optional, in_title)[0] | extra
+    else:
+        for k in [k for k in required if tx.SKILLS[k].kind == "professional" and k not in in_title and (k in SOFT or len(tx.skill_count(k, req_text)) < 2)]:
+            optional[k] = required.pop(k)
     skills = [(tx.SKILLS[k], True) for k in sorted(required, key=required.get)]
     skills += [(tx.SKILLS[k], False) for k in sorted(optional, key=optional.get) if k not in required]
 
