@@ -34,7 +34,7 @@ export function MatchBreakdown({ components }: { components: Record<string, Comp
           <span className="font-medium">{c.label}</span>
           <span className="text-right font-medium tabular-nums">{c.score}%</span>
           <span className="text-sm text-muted">{c.reason}</span>
-          <span className="text-right text-sm text-muted tabular-nums">{c.points} of {c.weight} points</span>
+          <span className="text-right text-sm text-muted">{c.points} of {c.weight} points</span>
         </li>
       ))}
     </ul>

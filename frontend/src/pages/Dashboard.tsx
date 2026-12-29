@@ -80,7 +80,7 @@ export function DashboardPage() {
 function Stat({ label, value, to, strong, className }: { label: string; value: number; to: string; strong?: boolean; className?: string }) {
   return (
     <Link to={to} className={cn('block px-5 py-4 transition-colors hover:bg-violet-soft focus-visible:-outline-offset-2', className)}>
-      <span className={cn('block leading-tight font-semibold tracking-tight tabular-nums', strong ? 'text-3xl' : 'text-2xl')}>{num(value)}</span>
+      <span className={cn('block leading-tight font-semibold tracking-tight', strong ? 'text-3xl' : 'text-2xl')}>{num(value)}</span>
       <span className="text-sm text-muted">{label}</span>
     </Link>
   )

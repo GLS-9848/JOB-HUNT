@@ -116,7 +116,7 @@ def _experience(c: Candidate, j: JobFacts):
         gap = round(lo - y, 1)
         return max(0, round(100 * (1 - 1.2 * gap / lo))), f"{source} and you have {years(y)}, a gap of {years(gap)}.", gap, not j.exp_inferred
     if hi and y > hi + 2:
-        return max(55, round(100 - 8 * (y - hi - 2))), f"{source} and you have {years(y)}, so you may be seen as overqualified.", 0.0, not j.exp_inferred
+        return max(40, round(100 - 12 * (y - hi - 2))), f"{source} and you have {years(y)}, so you may be seen as overqualified.", 0.0, not j.exp_inferred
     return 100, f"{source} and you have {years(y)}.", 0.0, not j.exp_inferred
 
 

@@ -23,7 +23,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="JOB HUNT API", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+app = FastAPI(title="JOB HUNT API", lifespan=lifespan, docs_url=None, openapi_url="/api/openapi.json", redoc_url=None)
 for r in (auth, profile, jobs, applications, assistant, integrations):
     app.include_router(r.router)
 

@@ -205,7 +205,7 @@ export function MatchesPage() {
   const d = useDashboard()
   const band = (params.get('band') ?? 'all') as Category | 'all'
   const range = band === 'all' ? { min_match: 60, max_match: 100 } : { min_match: CATEGORY[band].min || null, max_match: CATEGORY[band].max }
-  const n = (k: Category) => (d.data ? <span className="ml-1.5 text-sm text-muted tabular-nums">{num(d.data.bands[k])}</span> : null)
+  const n = (k: Category) => (d.data ? <span className="ml-1.5 text-sm text-muted">{num(d.data.bands[k])}</span> : null)
   return (
     <>
       <PageHead title="AI job matches">Every discovered job, scored against your resume and preferences. <Link className="text-violet underline" to="/settings?tab=matching">Change what counts most</Link></PageHead>

@@ -1,0 +1,65 @@
+name: job-hunt
+
+x-app: &app
+  build: .
+  image: job-hunt
+  environment: &env
+    DATABASE_URL: postgresql://jh_app:${APP_PASSWORD:?Run start.bat or start.sh first}@db:5432/jobhunt
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Run start.bat or start.sh first}
+    APP_URL: ${APP_URL:-http://localhost:8080}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+    ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+    TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+  volumes: ["files:/data"]
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run start.bat or start.sh first}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?Run start.bat or start.sh first}
+      APP_PASSWORD: ${APP_PASSWORD:?Run start.bat or start.sh first}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "jobhunt"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: alembic upgrade head
+    environment:
+      <<: *env
+      MIGRATION_DATABASE_URL: postgresql://jh_owner:${OWNER_PASSWORD:?Run start.bat or start.sh first}@db:5432/jobhunt
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    restart: unless-stopped
+    # Only this computer can open it. Put an HTTPS proxy in front before changing that.
+    ports: ["127.0.0.1:${PORT:-8080}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: python -m app.worker
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db:
+  files:

@@ -1,4 +1,4 @@
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Download, ExternalLink, Paperclip, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
@@ -19,7 +19,7 @@ export default function ApplicationsPage() {
   const [params, setParams] = useSearchParams()
   const [adding, setAdding] = useState(false)
   const [drag, setDrag] = useState<Application | null>(null)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor))
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }), useSensor(KeyboardSensor))
   const open = params.get('open')
   const show = (id: string | null) => setParams((p) => { if (id) p.set('open', id); else p.delete('open'); return p }, { replace: true })
 
@@ -82,7 +82,7 @@ function Card({ a, statuses, onOpen, onMove }: { a: Application; statuses: Board
         {next && <p className="flex items-center gap-1.5 text-ink"><CalendarDays className="size-3.5" /> {dateTime(next.scheduled_at)}</p>}
         {a.applied_on ? <p>Applied {date(a.applied_on)}</p> : a.deadline && <p>Closes {date(a.deadline)}</p>}
       </div>
-      <select aria-label={`Status of ${a.title} at ${a.company}`} value={a.status} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => onMove(a, e.target.value as Status)} className="mt-2 w-full rounded border bg-white px-1.5 py-1 text-sm">
+      <select aria-label={`Status of ${a.title} at ${a.company}`} value={a.status} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => onMove(a, e.target.value as Status)} className="mt-2 w-full rounded border bg-white px-1.5 py-1 text-sm">
         {statuses.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </select>
     </li>

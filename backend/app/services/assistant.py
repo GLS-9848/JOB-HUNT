@@ -138,7 +138,7 @@ def offline(action: str | None, job: Job | None, c: matching.Candidate | None, s
     if action == "compare":
         if not m:
             raise ai.AIUnavailable("This job has not been scored yet. Run a search or update your profile.", "no_profile")
-        rows = "\n".join(f"| {v['label']} | {v['score']}% | {v['reason']} |" for v in m.components.values())
+        rows = "\n".join(f"| {v['label']} | {v['score']}% | {v['reason']} |" for v in (m.components[k] for k in matching.DEFAULT_WEIGHTS if k in m.components))
         return f"### {m.score}% match\n\n| Area | Score | Why |\n|---|---|---|\n{rows}\n\n**Suggestion:** {m.recommendation}" + foot
     p = s.get(CandidateProfile, user.id)
     last = next((w for w in p.work_history if w.get("company")), None)

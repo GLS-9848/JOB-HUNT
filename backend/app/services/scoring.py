@@ -107,7 +107,7 @@ def analyse_with_ai(s: Session, user: User, job: Job) -> JobMatch:
     m = s.get(JobMatch, (user.id, job.id))
     if m is None:
         raise ai.AIUnavailable("Add your skills to your profile first, so there is something to compare.", "no_profile")
-    parts = "\n".join(f"- {v['label']}: {v['score']}/100. {v['reason']}" for v in m.components.values())
+    parts = "\n".join(f"- {v['label']}: {v['score']}/100. {v['reason']}" for v in (m.components[k] for k in matching.DEFAULT_WEIGHTS if k in m.components))
     prompt = f"{profile_block(s, user.id)}\n\n{job_block(job)}\n\n<match_score overall=\"{m.score}\">\n{parts}\n</match_score>\n\nAnalyse this match."
     s.commit()  # do not hold a database connection's transaction open during a slow call
     out = provider.structured(_SYSTEM, prompt, MatchAnalysis, 8000)
